@@ -1,9 +1,18 @@
+FROM python:3.12-slim as builder
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends build-essential gcc
+
+COPY requirements.txt .
+RUN pip wheel --wheel-dir=/wheels -r requirements.txt
+
 FROM python:3.12-slim
 
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=bind,from=builder,source=/wheels,target=/wheels \
+    pip install --no-cache-dir --find-links=/wheels -r requirements.txt
 
 COPY app ./app
 COPY assets ./assets
